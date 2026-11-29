@@ -50,6 +50,24 @@ jobs:
           if [ -d mod_files ]; then cp -R mod_files _site/mod_files; fi
           cp index_d.html _site/index_d.html
           cp .lumo-src/LICENSE _site/LUMO-LICENSE
+          test -s _site/index.html
+          test -s _site/tools/index.html
+          test -s _site/misc/index.html
+          test -s _site/tools/checker/index.html
+          test -s _site/tools/countries/index.html
+          test -s _site/tools/favicon/index.html
+          test -s _site/learn/index.html
+          test -s _site/mod/index.html
+          test -s _site/tools/text/index.html
+          test -s _site/accumulators/index.html
+          test -s _site/templates/timeline.html
+          test -s _site/templates/electrichki.html
+          test -s _site/templates/caleidoskopus.html
+          test -s _site/templates/editor.html
+          test -s _site/electrichki_files/js/main.js
+          find _site -type f -path "*/_lumo/backgrounds/blob.js" -print -quit | grep -q .
+          find _site -type f -path "*/_lumo/backgrounds/cubic.js" -print -quit | grep -q .
+          find _site -type f -path "*/_lumo/backgrounds/cnprtcl.js" -print -quit | grep -q .
           touch _site/.nojekyll
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
