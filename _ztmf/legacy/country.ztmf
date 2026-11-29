@@ -1,0 +1,18 @@
+<!DOCTYPE ztmf 1.0>
+
+use component LegacyPage from "./legacy-page.js"
+
+meta {
+  title = "Список стран"
+  lang = "ru"
+  description = "Список стран"
+}
+
+body {
+  cont {
+    <main class="legacy-route-host">
+      <div data-molt-component="LegacyPage"></div>
+    </main>
+  }
+  components = LegacyPage {page: "country"}, bg {color: "var(--bg-color)"}, theme {position: "top-right"}, back {position: "bottom-right", target: "/pages/formatters/"}
+}

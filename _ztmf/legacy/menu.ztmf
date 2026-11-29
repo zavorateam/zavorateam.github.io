@@ -1,0 +1,18 @@
+<!DOCTYPE ztmf 1.0>
+
+use component LegacyPage from "./legacy-page.js"
+
+meta {
+  title = "Обучающий контент"
+  lang = "ru"
+  description = "Обучающий контент"
+}
+
+body {
+  cont {
+    <main class="legacy-route-host">
+      <div data-molt-component="LegacyPage"></div>
+    </main>
+  }
+  components = LegacyPage {page: "menu"}, bg {color: "var(--bg-color)"}, theme {position: "bottom-right"}, back {position: "bottom-left", target: "/"}
+}

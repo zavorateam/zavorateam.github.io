@@ -1,0 +1,18 @@
+<!DOCTYPE ztmf 1.0>
+
+use component LegacyPage from "./legacy-page.js"
+
+meta {
+  title = "Проверка битых ссылок"
+  lang = "ru"
+  description = "Проверка битых ссылок"
+}
+
+body {
+  cont {
+    <main class="legacy-route-host">
+      <div data-molt-component="LegacyPage"></div>
+    </main>
+  }
+  components = LegacyPage {page: "checker"}, bg {color: "var(--bg-color)"}, theme {position: "bottom-right"}, back {position: "bottom-left", target: "/pages/formatters/"}
+}

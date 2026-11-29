@@ -1,0 +1,18 @@
+<!DOCTYPE ztmf 1.0>
+
+use component LegacyPage from "./legacy-page.js"
+
+meta {
+  title = "Генератор Favicon и PWA иконок"
+  lang = "ru"
+  description = "Генератор Favicon и PWA иконок"
+}
+
+body {
+  cont {
+    <main class="legacy-route-host">
+      <div data-molt-component="LegacyPage"></div>
+    </main>
+  }
+  components = LegacyPage {page: "favgen"}, bg {color: "var(--bg-color)"}, theme {position: "top-right"}, back {position: "top-left", target: "/pages/formatters/"}
+}

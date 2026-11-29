@@ -1,0 +1,25 @@
+<!DOCTYPE ztmf-site 1.0>
+site {
+  meta {
+    title = "ZavoraTeam"
+    lang = "ru"
+    base = "/"
+  }
+  routes {
+    route "/" from "./home.ztmf"
+    route "/pages/formatters/" from "./legacy/anycraft.ztmf"
+    route "/pages/links/" from "./legacy/boring.ztmf"
+    route "/pages/learning/" from "./legacy/menu.ztmf"
+    route "/pages/accumulators/" from "./legacy/accums.ztmf"
+    route "/pages/mods/" from "./legacy/mod.ztmf"
+    route "/pages/link-checker/" from "./legacy/checker.ztmf"
+    route "/pages/countries/" from "./legacy/country.ztmf"
+    route "/pages/favicon-generator/" from "./legacy/favgen.ztmf"
+    route "/pages/textovod/" from "./legacy/textovod.ztmf"
+  }
+  navigation {
+    item "Главная" to "/"
+    item "Форматтеры" to "/pages/formatters/"
+    item "Ссылки" to "/pages/links/"
+  }
+}

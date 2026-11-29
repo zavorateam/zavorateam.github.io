@@ -1,0 +1,36 @@
+<!DOCTYPE ztmf 1.0>
+meta {
+  title = "ZavoraTeam — Web Tools"
+  lang = "ru"
+  description = "Инструменты, визуализаторы и интерактивные проекты ZavoraTeam."
+  style = "./home.css"
+  icon = "./favicon.svg"
+}
+body {
+  cont {
+    <main class="site-home">
+      <header class="site-header"><a class="wordmark" href="/">ZAVORA<span>TEAM</span></a><span class="header-note">WEB TOOLS · EXPERIMENTS · UTILITIES</span></header>
+      <section class="hero"><p class="eyebrow">PERSONAL TOOLSET / 2026</p><h1>Инструменты для работы<br><span>и экспериментов.</span></h1><p class="hero-copy">Набор самостоятельных приложений, визуализаторов и небольших веб-инструментов. Работают прямо в браузере.</p></section>
+      <section class="section-block"><div class="section-heading"><span>01</span><h2>Приложения</h2></div><div class="app-grid">
+        <a class="app-card app-card-feature" href="/apps/timeline/"><span class="card-index">01 / ARCHIVE</span><span class="card-kicker">HISTORY · MEDIA</span><h3>Линейка Победы</h3><p>Интерактивная хронология фильмов и сериалов о Второй мировой войне.</p><span class="card-arrow">Открыть <b>↗</b></span></a>
+        <a class="app-card" href="/apps/kaleidoskopus/"><span class="card-index">02 / AUDIO</span><span class="card-kicker">CANVAS · WEB AUDIO</span><h3>Калейдоскопус 2</h3><p>Геометрическая визуализация, реагирующая на локальную музыку.</p><span class="card-arrow">Открыть <b>↗</b></span></a>
+        <a class="app-card" href="/apps/timeline-editor/"><span class="card-index">03 / EDITOR</span><span class="card-kicker">DATA · JSON · GIST</span><h3>Timeline Editor Pro</h3><p>Редактор наборов данных для хронологии с импортом и экспортом JSON.</p><span class="card-arrow">Открыть <b>↗</b></span></a>
+        <a class="app-card app-card-rail" href="/templates/electrichki.html"><span class="card-index">04 / TRANSPORT</span><span class="card-kicker">STATIC BOARD · RAIL</span><h3>Табло электричек</h3><p>Расписание в стилистике железнодорожного информационного табло.</p><span class="card-arrow">Открыть <b>↗</b></span></a>
+      </div></section>
+      <section class="section-block"><div class="section-heading"><span>02</span><h2>Каталог инструментов</h2></div><div class="tool-grid">
+        <a href="/pages/formatters/">Форматтеры и ссылки <span>↗</span></a><a href="/pages/learning/">Обучающие материалы <span>↗</span></a>
+        <a href="/pages/accumulators/">Справочник аккумуляторов <span>↗</span></a><a href="/pages/mods/">BezmatMOD / ZavoraMOD <span>↗</span></a>
+        <a href="/pages/link-checker/">Проверка URL <span>↗</span></a><a href="/pages/countries/">Справочник стран <span>↗</span></a>
+        <a href="/pages/favicon-generator/">Генератор Favicon / PWA <span>↗</span></a><a href="/pages/textovod/">Текстовод <span>↗</span></a>
+        <a href="/templates/bible.html">Paranoid’s Bible RUS <span>↗</span></a><a href="/templates/markdown.html">Markdown Editor <span>↗</span></a>
+        <a href="/templates/color_tools.html">Цветовые инструменты <span>↗</span></a><a href="/templates/css_animations.html">CSS Animations <span>↗</span></a>
+        <a href="/templates/chematter.html">CheMatter <span>↗</span></a><a href="/templates/matrix.html">Matrix <span>↗</span></a>
+        <a href="/templates/particles.html">Particles <span>↗</span></a><a href="/templates/pythonner.html">Pythonner <span>↗</span></a>
+        <a href="/templates/yam_gen.html">Яндекс.Музыка — плейлистген <span>↗</span></a><a href="/index_d.html">Портфолио <span>↗</span></a>
+      </div></section>
+      <footer class="site-footer"><div><strong>ZAVORA<span>TEAM</span></strong><p>Independent browser-first projects.</p></div><div class="footer-links"><a href="https://github.com/zavorateam" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://t.me/zavorateam" target="_blank" rel="noopener noreferrer">Telegram ↗</a><a href="/README.md">Документация</a></div></footer>
+    </main>
+    <script src="/assets/legacy-query-redirect.js" defer></script>
+  }
+  components = bg {effect: "cubic"}, theme {position: "bottom-right"}
+}

@@ -1,0 +1,18 @@
+<!DOCTYPE ztmf 1.0>
+
+use component LegacyPage from "./legacy-page.js"
+
+meta {
+  title = "Anycraft/Formatter"
+  lang = "ru"
+  description = "Anycraft/Formatter"
+}
+
+body {
+  cont {
+    <main class="legacy-route-host">
+      <div data-molt-component="LegacyPage"></div>
+    </main>
+  }
+  components = LegacyPage {page: "boring"}, bg {effect: "cnprtcl"}, theme {position: "bottom-right"}, back {position: "bottom-left", target: "/"}
+}
