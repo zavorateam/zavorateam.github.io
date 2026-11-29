@@ -27,19 +27,14 @@
 ```bash
 git clone https://github.com/zavorateam/zavorateam.github.io.git
 cd zavorateam.github.io
-# Соберите сайт компилятором Lumo из соседнего каталога:
-
-```bash
 git clone https://github.com/zavorateam/lumo-framework.git .lumo-src
 (cd .lumo-src && npm ci && npm run check)
+node .lumo-src/src/cli.mjs site check site.ztmf
 node .lumo-src/src/cli.mjs site build site.ztmf --out _site
 python -m http.server --directory _site 8000
 ```
-```
 
-Затем откройте в браузере: `http://localhost:8000`
-
-### Онлайн
+Затем откройте в браузере: `http://localhost:8000`### Онлайн
 
 Просто посетите [zavorateam.github.io](https://zavorateam.github.io)
 
@@ -48,26 +43,20 @@ python -m http.server --directory _site 8000
 ## 📁 Структура проекта
 
 ```
-├── index.html                 # Главная страница
-├── assets/                    # Статические ресурсы
-│   ├── *.js                   # Скрипты инструментов
-│   ├── *.css                  # Стили
-│   ├── *.json                 # Данные и конфигурации
-│   └── common_styles.css      # Глобальные стили
-├── site.ztmf                  # Маршруты и навигация
-├── templates/                 # ZTMF 1.0 и автономные HTML-приложения
-├── assets/                    # Статика и компоненты ZTMF
-├── fonts/                     # Кастомные шрифты
-├── bible_files/               # Ресурсы для Библии (Paranoid's Bible RUS)
-├── electrichki_files/         # Данные и стили для табло электричек
-│   ├── css/
-│   ├── js/
-│   └── days/
-├── mod_files/                 # Модификации и расширения
-└── LICENSE                    # MIT License
-
+├── site.ztmf                  # Маршруты и навигация сайта
+├── templates/                 # Страницы ZTMF 1.0 и автономные HTML-приложения
+├── assets/
+│   ├── common_styles.css      # Общие стили
+│   ├── ztmf/                  # Стили и JS-компоненты ZTMF
+│   ├── loaded.xml             # Данные справочника стран
+│   └── timeline-data-*.json   # Данные Timeline
+├── fonts/                     # Шрифты
+├── electrichki_files/         # Ресурсы табло электричек
+├── bible_files/               # Ресурсы Paranoid's Bible RUS
+├── mod_files/                 # Ресурсы модификаций
+├── index_d.html               # Отдельная персональная страница
+└── LICENSE                    # All Rights Reserved
 ```
-
 ---
 
 ## 🛠️ Доступные инструменты
