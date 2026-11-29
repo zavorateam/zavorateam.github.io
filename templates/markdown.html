@@ -108,7 +108,7 @@
 <body>
 <div id="main">
   <textarea id="markdown"></textarea>
-  <iframe id="preview"></iframe>
+  <iframe id="preview" sandbox="allow-same-origin" title="Markdown preview"></iframe>
   <div id="side">
     <div id="controls">
 
@@ -153,12 +153,39 @@
 
   editor.on('change', updatePreview);
 
+  function sanitizePreviewMarkup(markup) {
+    const parsed = new DOMParser().parseFromString(markup, "text/html");
+    parsed.querySelectorAll("script,iframe,object,embed,form,base,meta,link,style,svg,math,video,audio,source").forEach((node) => node.remove());
+    for (const element of parsed.body.querySelectorAll("*")) {
+      for (const attr of [...element.attributes]) {
+        const name = attr.name.toLowerCase();
+        if (name.startsWith("on") || ["srcdoc", "formaction", "action", "style"].includes(name)) {
+          element.removeAttribute(attr.name);
+          continue;
+        }
+        if (["href", "src", "xlink:href"].includes(name)) {
+          try {
+            const url = new URL(attr.value, location.href);
+            const allowed = ["http:", "https:", "mailto:", "tel:"].includes(url.protocol) ||
+              (url.protocol === "data:" && /^data:image\/(png|jpeg|gif|webp);base64,/i.test(attr.value));
+            if (!allowed) element.removeAttribute(attr.name);
+          } catch {
+            element.removeAttribute(attr.name);
+          }
+        }
+      }
+      if (element.target === "_blank") element.rel = "noopener noreferrer";
+    }
+    return parsed.body.innerHTML;
+  }
+
   function updatePreview() {
     try {
       const html = marked.parse(editor.getValue());
+      const safeHtml = sanitizePreviewMarkup(html);
       const doc = preview.contentDocument;
       doc.open();
-      doc.write(`<!DOCTYPE html><html><body>${html}</body></html>`);
+      doc.write('<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: https: http:; style-src \'unsafe-inline\' https: http:; font-src https: http:; script-src \'none\'; connect-src \'none\'; object-src \'none\'; frame-src \'none\';"></head><body>' + safeHtml + '</body></html>');
       doc.close();
       status.textContent = "Rendered successfully.";
     } catch (e) {
@@ -166,17 +193,23 @@
     }
   }
 
-  updatePreview();
-
   async function applyExtractedStyles() {
     const source = document.querySelector('input[name="source"]:checked').value;
     try {
       let html;
-      if (source === 'url') {
-        const res = await fetch(styleUrl.value);
-        const buffer = await res.arrayBuffer();
-        const decoder = new TextDecoder('utf-8', { fatal: false });
-        html = decoder.decode(buffer);
+      let sourceBase = location.href;
+      if (source === "url") {
+        const target = new URL(styleUrl.value, location.href);
+        if (!["https:", "http:"].includes(target.protocol) || target.username || target.password) {
+          throw new Error("Only HTTP(S) stylesheet sources are allowed.");
+        }
+        const res = await fetch(target.href, { mode: "cors", credentials: "omit" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const length = Number(res.headers.get("content-length") || 0);
+        if (length > 2 * 1024 * 1024) throw new Error("Source exceeds 2 MiB.");
+        html = await res.text();
+        if (html.length > 2 * 1024 * 1024) throw new Error("Source exceeds 2 MiB.");
+        sourceBase = target.href;
       } else {
         html = htmlInput.value.trim();
         if (!html) {
@@ -185,20 +218,31 @@
         }
       }
 
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(html, 'text/html');
-      const styles = [...doc.querySelectorAll('style, link[rel="stylesheet"]')]
-        .map(el => el.outerHTML)
-        .join('\n');
-
+      const sourceDoc = new DOMParser().parseFromString(html, "text/html");
       const pdoc = preview.contentDocument;
-      let head = pdoc.querySelector('head');
+      let head = pdoc.querySelector("head");
       if (!head) {
-        head = pdoc.createElement('head');
+        head = pdoc.createElement("head");
         pdoc.documentElement.insertBefore(head, pdoc.body);
       }
-      head.innerHTML = styles;
-
+      head.querySelectorAll("style[data-user-extracted],link[data-user-extracted]").forEach((node) => node.remove());
+      for (const original of sourceDoc.querySelectorAll("style")) {
+        const style = pdoc.createElement("style");
+        style.dataset.userExtracted = "true";
+        style.textContent = original.textContent.replace(/@import\s+[^;]+;?/gi, "");
+        head.append(style);
+      }
+      for (const original of sourceDoc.querySelectorAll('link[rel~="stylesheet"][href]')) {
+        try {
+          const url = new URL(original.getAttribute("href"), sourceBase);
+          if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) continue;
+          const link = pdoc.createElement("link");
+          link.rel = "stylesheet";
+          link.href = url.href;
+          link.dataset.userExtracted = "true";
+          head.append(link);
+        } catch {}
+      }
       status.textContent = "Styles applied.";
     } catch (e) {
       status.textContent = "Error applying styles: " + e.message;

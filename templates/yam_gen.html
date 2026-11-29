@@ -404,17 +404,24 @@
     });
 
     function showTrackPopup(track) {
-      popupTrackContent.innerHTML = `
-        <h2>${track.label}</h2>
-        <p><strong>Исполнитель:</strong> ${track.artist}</p>
-        <p><strong>Альбом:</strong> ${track.album}</p>
-        <p><strong>Длительность:</strong> ${formatTime(track.length)}</p>
-        <p><strong>Формат:</strong> ${track.codec}</p>
-        <p><strong>Файл:</strong> ${track.name}</p>
-      `;
-      openPopup('popupTrack');
+      popupTrackContent.replaceChildren();
+      const heading = document.createElement("h2");
+      heading.textContent = track.label || "Без названия";
+      popupTrackContent.append(heading);
+      const addField = (label, value) => {
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        p.append(strong, document.createTextNode(String(value ?? "—")));
+        popupTrackContent.append(p);
+      };
+      addField("Исполнитель", track.artist);
+      addField("Альбом", track.album);
+      addField("Длительность", formatTime(track.length));
+      addField("Формат", track.codec);
+      addField("Файл", track.name);
+      openPopup("popupTrack");
     }
-
     document.querySelector('footer').addEventListener('click', () => {
       popupAudio.src = player.src;
       popupNowPlaying.textContent = nowPlaying.textContent;
@@ -482,17 +489,84 @@
     let flatTrackList = [];
     let currentTrackIndex = 0;
 
-    fileInput.addEventListener('change', (e) => {
+    function cleanAlbumText(value, maxLength = 500) {
+      return typeof value === "string" ? value.slice(0, maxLength) : "";
+    }
+
+    function safeAlbumUrl(value) {
+      if (typeof value !== "string" || !value.trim() || value.length > 2048) return "";
+      try {
+        const url = new URL(value.trim(), location.href);
+        if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return "";
+        if (location.protocol === "https:" && url.protocol === "http:" && url.origin !== location.origin) return "";
+        return url.href;
+      } catch {
+        return "";
+      }
+    }
+
+    function validateAlbum(data) {
+      if (!data || typeof data !== "object" || !Array.isArray(data.disk) || data.disk.length > 30) {
+        throw new Error("Некорректная структура плейлиста");
+      }
+      let trackCount = 0;
+      const disks = data.disk.map((disk) => {
+        if (!disk || typeof disk !== "object" || !Array.isArray(disk.tracks)) return null;
+        const tracks = disk.tracks.slice(0, 500 - trackCount).map((track) => {
+          if (!track || typeof track !== "object") return null;
+          const src = safeAlbumUrl(track.src);
+          if (!src) return null;
+          trackCount++;
+          return {
+            label: cleanAlbumText(track.label, 200) || "Без названия",
+            artist: cleanAlbumText(track.artist, 200),
+            album: cleanAlbumText(track.album, 200),
+            length: Math.max(0, Math.min(86400, Number(track.length) || 0)),
+            codec: cleanAlbumText(track.codec, 40),
+            name: cleanAlbumText(track.name, 255),
+            src,
+            cover100: safeAlbumUrl(track.cover100),
+            is_download: track.is_download === true
+          };
+        }).filter(Boolean);
+        return {
+          name: cleanAlbumText(disk.name, 200),
+          description: cleanAlbumText(disk.description, 1000),
+          tracks
+        };
+      }).filter(Boolean);
+      if (!trackCount) throw new Error("В плейлисте нет допустимых аудиофайлов");
+      return {
+        title: cleanAlbumText(data.title, 200) || "Неизвестный плейлист",
+        author: cleanAlbumText(data.author, 200) || "Неизвестный автор",
+        cover300: safeAlbumUrl(data.cover300),
+        disk: disks
+      };
+    }
+
+    fileInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
-
+      if (file.size > 5 * 1024 * 1024) {
+        alert("Размер файла .alb не должен превышать 5 МБ");
+        fileInput.value = "";
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (evt) => {
-        const json = JSON.parse(evt.target.result);
-        currentFileData = json;
-        renderAlbum(json);
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          currentFileData = validateAlbum(parsed);
+          renderAlbum(currentFileData);
+        } catch (error) {
+          currentFileData = null;
+          albumContent.replaceChildren();
+          alert("Не удалось открыть плейлист: " + error.message);
+        }
       };
+      reader.onerror = () => alert("Ошибка чтения файла");
       reader.readAsText(file);
+      fileInput.value = "";
     });
 
     btnPlay.addEventListener('click', () => {
@@ -509,10 +583,9 @@
       const a = document.createElement('a');
       a.href = url;
       let date = Date.now();
-      name = date + ".alb";
-      a.download = name;
+      a.download = date + ".alb";
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
     });
 
     player.addEventListener('ended', () => {
@@ -530,72 +603,70 @@
     }
 
     function renderAlbum(data) {
-      albumContent.innerHTML = '';
+      albumContent.replaceChildren();
       flatTrackList = [];
-
-      if (width > 768) {
-        playlistHeader.style.display = 'flex';
-      } else {
-        playlistHeader.style.display = 'grid';
-      }
-      mainCover.src = data.cover300 || '';
-      playlistTitle.textContent = data.title || 'Неизвестный плейлист';
-      playlistAuthor.textContent = data.author || 'Неизвестный автор';
+      playlistHeader.style.display = window.innerWidth <= 768 ? "grid" : "flex";
+      mainCover.src = data.cover300 || "";
+      mainCover.alt = data.title || "Обложка плейлиста";
+      playlistTitle.textContent = data.title || "Неизвестный плейлист";
+      playlistAuthor.textContent = data.author || "Неизвестный автор";
 
       data.disk.forEach((disk) => {
-        const diskDiv = document.createElement('div');
-        diskDiv.classList.add('disk');
-
-        const textsDiv = document.createElement('div');
-        textsDiv.classList.add('texts');
-        diskDiv.appendChild(textsDiv);
-
-        const title = document.createElement('h2');
-        title.textContent = disk.name;
-        textsDiv.appendChild(title);
-
+        const diskDiv = document.createElement("div");
+        diskDiv.classList.add("disk");
+        const textsDiv = document.createElement("div");
+        textsDiv.classList.add("texts");
+        const title = document.createElement("h2");
+        title.textContent = disk.name || "Диск";
+        textsDiv.append(title);
         if (disk.description) {
-          const desc = document.createElement('p');
+          const desc = document.createElement("p");
           desc.textContent = disk.description;
-          textsDiv.appendChild(desc);
+          textsDiv.append(desc);
         }
-
-        disk.tracks.forEach((track) => {
+        diskDiv.append(textsDiv);
+        for (const track of disk.tracks) {
           flatTrackList.push(track);
+          const trackDiv = document.createElement("div");
+          trackDiv.classList.add("track", "emerge");
+          const img = document.createElement("img");
+          img.className = "track-cover";
+          img.alt = "Обложка " + track.label;
+          img.src = track.cover100 || "fallback.png";
+          trackDiv.append(img);
 
-          const trackDiv = document.createElement('div');
-          trackDiv.classList.add('track');
-          trackDiv.classList.add('emerge');
+          const info = document.createElement("div");
+          info.className = "track-info";
+          const line1 = document.createElement("span");
+          line1.textContent = track.label + (track.artist ? " — " + track.artist : "");
+          const line2 = document.createElement("span");
+          line2.textContent = "⏱ " + formatTime(track.length) + " | " + track.codec;
+          info.append(line1, line2);
+          info.addEventListener("click", () => showTrackPopup(track));
 
-          const img = document.createElement('img');
-          img.className = 'track-cover';
-          img.src = track.cover100 || 'fallback.png';
-          trackDiv.appendChild(img);
-
-          const info = document.createElement('div');
-          info.className = 'track-info';
-          info.innerHTML = `
-            <span><strong>${track.label}</strong> — ${track.artist}</span>
-            <span>⏱ ${formatTime(track.length)} | ${track.codec}</span>
-          `;
-          trackDiv.appendChild(info);
-
-          const btn = document.createElement('div');
-          btn.className = 'track-controls';
-          btn.innerHTML = `<button class="playbtn" onclick="playTrack('${track.src}', '${track.label}')"><svg width="24" height="24" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12ZM9.75 12V7.875H10.3125C10.3125 7.875 13.125 10.4062 16.5 11.7188V12V12.2812C13.125 13.5938 10.3125 16.125 10.3125 16.125H9.75V12Z" fill="currentColor"/></svg></button>`;
-          trackDiv.appendChild(btn);
-
-          albumContent.appendChild(diskDiv);
-          diskDiv.appendChild(trackDiv);
-        });
+          const controls = document.createElement("div");
+          controls.className = "track-controls";
+          const play = document.createElement("button");
+          play.className = "playbtn";
+          play.type = "button";
+          play.setAttribute("aria-label", "Воспроизвести: " + track.label);
+          play.textContent = "▶";
+          play.addEventListener("click", () => playTrack(track.src, track.label));
+          controls.append(play);
+          trackDiv.append(info, controls);
+          diskDiv.append(trackDiv);
+        }
+        albumContent.append(diskDiv);
       });
-      document.querySelector('header').remove();
+      document.querySelector("header").remove();
+      updateHeaderDisplay();
     }
-
     function playTrack(src, label) {
-      player.src = src;
-      player.play();
-      nowPlaying.textContent = `🎵 ${label}`;
+      const safeSrc = safeAlbumUrl(src);
+      if (!safeSrc) return;
+      player.src = safeSrc;
+      player.play().catch(() => {});
+      nowPlaying.textContent = "🎵 " + cleanAlbumText(label, 200);
     }
 
       // Обработчик свайпа вниз для закрытия popupTrack на мобильных
@@ -607,24 +678,6 @@
       const deltaY = e.touches[0].clientY - touchStartY;
       if (deltaY > 100) closePopup('popupTrack');
     });
-
-    // Обработка клика по треку
-    function attachTrackPopupHandlers() {
-      document.querySelectorAll('.track-info').forEach((trackEl, index) => {
-        trackEl.addEventListener('click', () => {
-          const track = flatTrackList[index];
-          showTrackPopup(track);
-        });
-      });
-    }
-
-    // Добавим вызов обработчика после отрисовки треков
-    const oldRenderAlbum = renderAlbum;
-    renderAlbum = function(...args) {
-      oldRenderAlbum(...args);
-      attachTrackPopupHandlers();
-      updateHeaderDisplay()
-    }
 
     // Обработка ресайза — обновляем display playlistHeader
     function updateHeaderDisplay() {

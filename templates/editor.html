@@ -799,9 +799,96 @@ function setEditorVisible(isVisible) {
 /* -------------------------------------------
    Data Logic
    ------------------------------------------- */
+let sessionGitHubToken = "";
+try { localStorage.removeItem("tl_gist_token"); } catch {}
+window.addEventListener("pagehide", () => { sessionGitHubToken = ""; });
+
+function requestGitHubToken() {
+  return new Promise((resolve) => {
+    const dialog = document.createElement("dialog");
+    const form = document.createElement("form");
+    form.method = "dialog";
+    const label = document.createElement("label");
+    label.textContent = "GitHub Personal Access Token (scope: gist)";
+    const input = document.createElement("input");
+    input.type = "password";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.required = true;
+    input.style.display = "block";
+    input.style.width = "min(32rem, 75vw)";
+    const actions = document.createElement("div");
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "Отмена";
+    const submit = document.createElement("button");
+    submit.type = "submit";
+    submit.textContent = "Продолжить";
+    actions.append(cancel, submit);
+    label.append(input);
+    form.append(label, actions);
+    dialog.append(form);
+    document.body.append(dialog);
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      if (dialog.open) dialog.close();
+      dialog.remove();
+      resolve(value);
+    };
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      finish(input.value.trim());
+    });
+    cancel.addEventListener("click", () => finish(""));
+    dialog.addEventListener("cancel", () => finish(""));
+    if (typeof dialog.showModal === "function") {
+      dialog.showModal();
+      input.focus();
+    } else {
+      dialog.remove();
+      finish(window.prompt("GitHub Personal Access Token (scope: gist):") || "");
+    }
+  });
+}
+
+async function getSessionGitHubToken() {
+  if (sessionGitHubToken) return sessionGitHubToken;
+  sessionGitHubToken = await requestGitHubToken();
+  return sessionGitHubToken;
+}
+
+function getValidatedGistId() {
+  let id = localStorage.getItem("tl_gist_id");
+  if (!id || !id.trim()) id = prompt("Enter Gist ID:", CONFIG.gistIdDefault);
+  if (!id) return "";
+  id = id.trim();
+  if (!/^[a-f0-9]{20,64}$/i.test(id)) {
+    showStatus("Invalid Gist ID format.", "error");
+    return "";
+  }
+  localStorage.setItem("tl_gist_id", id);
+  return id;
+}
+
+function safePreviewUrl(value) {
+  if (typeof value !== "string" || !value.trim() || value.length > 4096) return "";
+  const candidate = value.trim();
+  if (/^data:image\/(?:png|jpeg|webp);base64,/i.test(candidate)) return candidate;
+  try {
+    const url = new URL(candidate, location.href);
+    if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return "";
+    if (location.protocol === "https:" && url.protocol === "http:" && url.origin !== location.origin) return "";
+    return url.href;
+  } catch {
+    return "";
+  }
+}
+
 function renderList() {
   const container = document.getElementById('list-container');
-  container.innerHTML = '';
+  container.replaceChildren();
   
   if(STATE.data.length === 0) {
     container.innerHTML = `<div style="grid-column:1/-1; padding:40px; text-align:center; color:var(--win-text-muted);">${UI[STATE.locale].msgNoData}</div>`;
@@ -822,13 +909,23 @@ function renderList() {
       displayDesc = ep.description_en || displayDesc;
     }
 
-    div.innerHTML = `
-      <img src="${ep.preview || 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMzMzMiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZmlsbD0iIzY2NiIgZm9udC1zaXplPSIxMnB4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+Tk8gSU1HPC90ZXh0Pjwvc3ZnPg=='}" class="ep-thumb" onerror="this.onerror=null;this.src='';">
-      <div class="ep-info">
-        <div class="ep-title" title="${escapeHtml(displayTitle)}">${escapeHtml(displayTitle)}</div>
-        <div class="ep-desc">${escapeHtml(displayDesc)}</div>
-      </div>
-    `;
+    const preview = document.createElement("img");
+    preview.className = "ep-thumb";
+    preview.alt = displayTitle;
+    const fallbackPreview = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMzMzMiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZmlsbD0iIzY2NiIgZm9udC1zaXplPSIxMnB4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+Tk8gSU1HPC90ZXh0Pjwvc3ZnPg==";
+    preview.src = safePreviewUrl(ep.preview) || fallbackPreview;
+    preview.onerror = () => { preview.onerror = null; preview.src = fallbackPreview; };
+    const info = document.createElement("div");
+    info.className = "ep-info";
+    const title = document.createElement("div");
+    title.className = "ep-title";
+    title.title = displayTitle;
+    title.textContent = displayTitle;
+    const description = document.createElement("div");
+    description.className = "ep-desc";
+    description.textContent = displayDesc;
+    info.append(title, description);
+    div.append(preview, info);
     container.appendChild(div);
   });
 }
@@ -1079,73 +1176,57 @@ function handleFileUpload(e) {
    IO: Cloud (Gist)
    ------------------------------------------- */
 async function loadFromGist() {
-  const savedGist = localStorage.getItem('tl_gist_id');
-  let gistId = savedGist && savedGist.trim() !== '' ? savedGist : prompt(`Enter Gist ID for ${CONFIG.fileName}:`, CONFIG.gistIdDefault);
+  const gistId = getValidatedGistId();
   if (!gistId) return;
-  localStorage.setItem('tl_gist_id', gistId);
-
-  let token = localStorage.getItem('tl_gist_token');
-  if (!token || !token.trim()) {
-    token = prompt("Enter GitHub Personal Access Token (with 'gist' scope):");
-    if (!token) return showStatus('GitHub token required.', 'error');
-    localStorage.setItem('tl_gist_token', token);
-  }
-
-  showStatus('Loading...', 'neutral');
+  const token = await getSessionGitHubToken();
+  if (!token) return showStatus("GitHub token required.", "error");
+  showStatus("Loading...", "neutral");
   try {
-    const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
-      headers: { "Accept": "application/vnd.github+json", "Authorization": `token ${token}` }
+    const res = await fetch("https://api.github.com/gists/" + encodeURIComponent(gistId), {
+      headers: { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token }
     });
-    if (res.status === 401 || res.status === 403) {
-      localStorage.removeItem('tl_gist_token');
-      throw new Error('Unauthorized/Rate-limited. Token removed.');
+    if (res.status === 401) {
+      sessionGitHubToken = "";
+      throw new Error("Unauthorized. Enter the token again.");
     }
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
+    if (!res.ok) throw new Error("HTTP " + res.status);
     const json = await res.json();
-    if (!json.files || !json.files[CONFIG.fileName]) throw new Error(`File '${CONFIG.fileName}' not found.`);
-
-    STATE.data = JSON.parse(json.files[CONFIG.fileName].content);
+    if (!json.files || !json.files[CONFIG.fileName]) throw new Error("Requested file not found.");
+    const parsed = JSON.parse(json.files[CONFIG.fileName].content);
+    if (!Array.isArray(parsed)) throw new Error("Gist file must contain an array.");
+    STATE.data = parsed;
     selectEpisode(0);
-    showStatus(UI[STATE.locale].msgLoad, 'success');
+    showStatus(UI[STATE.locale].msgLoad, "success");
   } catch (err) {
-    showStatus(`Load Failed: ${err.message}`, 'error');
+    showStatus("Load Failed: " + err.message, "error");
   }
 }
 
 async function saveToGist() {
-  let token = localStorage.getItem('tl_gist_token');
-  if (!token || !token.trim()) {
-    token = prompt("Enter GitHub Personal Access Token:");
-    if (!token) return showStatus('Token is required.', 'error');
-    localStorage.setItem('tl_gist_token', token);
-  }
-
-  let gistId = localStorage.getItem('tl_gist_id');
-  if (!gistId || !gistId.trim()) {
-    gistId = prompt('Enter Gist ID to save to:', CONFIG.gistIdDefault);
-    if (!gistId) return showStatus('Gist ID required.', 'error');
-    localStorage.setItem('tl_gist_id', gistId);
-  }
-
-  showStatus('Saving...', 'neutral');
+  const gistId = getValidatedGistId();
+  if (!gistId) return;
+  const token = await getSessionGitHubToken();
+  if (!token) return showStatus("GitHub token required.", "error");
+  showStatus("Saving...", "neutral");
   const payload = { files: { [CONFIG.fileName]: { content: JSON.stringify(STATE.data, null, 2) } } };
-
   try {
-    const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
-      method: 'PATCH',
-      headers: { 'Accept': 'application/vnd.github+json', 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+    const res = await fetch("https://api.github.com/gists/" + encodeURIComponent(gistId), {
+      method: "PATCH",
+      headers: {
+        "Accept": "application/vnd.github+json",
+        "Authorization": "Bearer " + token,
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify(payload)
     });
     if (res.status === 401) {
-      localStorage.removeItem('tl_gist_token');
-      throw new Error('Unauthorized. Token removed.');
+      sessionGitHubToken = "";
+      throw new Error("Unauthorized. Enter the token again.");
     }
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-    showStatus(UI[STATE.locale].msgSaved, 'success');
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    showStatus(UI[STATE.locale].msgSaved, "success");
   } catch (err) {
-    showStatus(`Save Failed: ${err.message}`, 'error');
+    showStatus("Save Failed: " + err.message, "error");
   }
 }
 
