@@ -135,7 +135,7 @@
 </head>
 <body>
   <div class="header-nav">
-    <a href="./anycraft.html" class="back-btn">← Вернуться на главную</a>
+    <a href="/tools/" class="back-btn">← Вернуться на главную</a>
     <h1>Цветовые инструменты</h1>
   </div>
 
@@ -178,14 +178,17 @@
     function generatePalette() {
       const base = baseColor.value;
       const colors = generateHarmoniousColors(base);
-      colorPalette.innerHTML = '';
+      colorPalette.replaceChildren();
       let cssCode = ':root {\n';
       
       colors.forEach((color, index) => {
         const box = document.createElement('div');
         box.className = 'color-box';
         box.style.backgroundColor = color;
-        box.innerHTML = `<div class="color-value">${color}</div>`;
+        const value = document.createElement('div');
+        value.className = 'color-value';
+        value.textContent = color;
+        box.appendChild(value);
         colorPalette.appendChild(box);
         
         cssCode += `  --color-${index + 1}: ${color};\n`;
@@ -275,11 +278,17 @@
     function addGradientStop() {
       const stop = document.createElement('div');
       stop.className = 'gradient-stop';
-      stop.innerHTML = `
-        <input type="color" value="#FFC107">
-        <input type="range" min="0" max="100" value="50">
-        <span>50%</span>
-      `;
+      const colorInput = document.createElement('input');
+      colorInput.type = 'color';
+      colorInput.value = '#FFC107';
+      const rangeInput = document.createElement('input');
+      rangeInput.type = 'range';
+      rangeInput.min = '0';
+      rangeInput.max = '100';
+      rangeInput.value = '50';
+      const label = document.createElement('span');
+      label.textContent = '50%';
+      stop.append(colorInput, rangeInput, label);
       
       stop.querySelector('input[type="range"]').addEventListener('input', function() {
         this.nextElementSibling.textContent = this.value + '%';
