@@ -1,0 +1,27 @@
+<!DOCTYPE ztmf-site 1.0>
+site {
+  meta {
+    title = "Zavorateam"
+    lang = "ru"
+    base = "/"
+  }
+  routes {
+    route "/" from "./templates/index.ztmf"
+    route "/tools/" from "./templates/anycraft.ztmf"
+    route "/misc/" from "./templates/boring.ztmf"
+    route "/tools/checker/" from "./templates/checker.ztmf"
+    route "/tools/countries/" from "./templates/country.ztmf"
+    route "/tools/favicon/" from "./templates/favgen.ztmf"
+    route "/learn/" from "./templates/menu.ztmf"
+    route "/mod/" from "./templates/mod.ztmf"
+    route "/tools/text/" from "./templates/textovod.ztmf"
+    route "/accumulators/" from "./templates/accums.ztmf"
+  }
+  navigation {
+    item "Главная" to "/"
+    item "Инструменты" to "/tools/"
+    item "Разное" to "/misc/"
+    item "Обучение" to "/learn/"
+    item "Аккумуляторы" to "/accumulators/"
+  }
+}

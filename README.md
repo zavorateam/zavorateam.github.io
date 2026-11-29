@@ -27,8 +27,14 @@
 ```bash
 git clone https://github.com/zavorateam/zavorateam.github.io.git
 cd zavorateam.github.io
-# Откройте index.html в браузере или используйте локальный сервер
-python -m http.server 8000
+# Соберите сайт компилятором Lumo из соседнего каталога:
+
+```bash
+git clone https://github.com/zavorateam/lumo-framework.git .lumo-src
+(cd .lumo-src && npm ci && npm run check)
+node .lumo-src/src/cli.mjs site build site.ztmf --out _site
+python -m http.server --directory _site 8000
+```
 ```
 
 Затем откройте в браузере: `http://localhost:8000`
@@ -48,15 +54,10 @@ python -m http.server 8000
 │   ├── *.css                  # Стили
 │   ├── *.json                 # Данные и конфигурации
 │   └── common_styles.css      # Глобальные стили
-├── templates/                 # HTML-шаблоны страниц
-│   ├── *.ztmf                 # Шаблоны (кастомный формат)
-│   └── *.html                 # HTML-страницы инструментов
+├── site.ztmf                  # Маршруты и навигация
+├── templates/                 # ZTMF 1.0 и автономные HTML-приложения
+├── assets/                    # Статика и компоненты ZTMF
 ├── fonts/                     # Кастомные шрифты
-├── lumo_framework/            # Собственный UI-фреймворк
-│   ├── lumo.js                # Основной модуль
-│   ├── lumo-bg.js             # Фон и визуальные эффекты
-│   ├── lumo-theme.js          # Система тем
-│   └── bg/                    # Компоненты фона
 ├── bible_files/               # Ресурсы для Библии (Paranoid's Bible RUS)
 ├── electrichki_files/         # Данные и стили для табло электричек
 │   ├── css/
@@ -164,7 +165,6 @@ python -m http.server 8000
 - **Матрица** — цифровой дождь/матрица на canvas
 - **Частицы** — демонстрация частичных систем
 - **CSS Animations** — галерея анимаций
-- **Планировщик** — органайзер и заметки
 - **Markdown Editor** — редактор с предпросмотром
 - **Matrix** — визуальные эффекты
 - **CheMatter** — таблица химических элементов
@@ -192,7 +192,7 @@ python -m http.server 8000
 
 - **GitHub Pages** — хостинг
 - **Git** — контроль версий
-- **Луmo Framework** — собственный UI-фреймворк
+- **Lumo Framework** — собственный UI-фреймворк
 
 ---
 
@@ -278,7 +278,7 @@ cd zavorateam.github.io
 - [ ] Платформа для обмена инструментами сообществом
 - [ ] API для встраивания инструментов на другие сайты
 - [ ] Автоматическое обновление данных табло электричек
-- [ ] Полная переписка UI с использованием Lumo Framework
+- [x] Перенос десяти legacy ZTMF-страниц на ZTMF 1.0 и Lumo build
 
 ---
 
@@ -325,5 +325,5 @@ cd zavorateam.github.io
 
 ---
 
-**Последнее обновление:** Апрель 2026  
+**Последнее обновление:** Ноябрь 2026  
 **Версия:** 2.2
