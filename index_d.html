@@ -406,22 +406,22 @@
         'pilotazh': {
             title: 'Высший Пилотаж',
             desc: 'Проект "Высший Пилотаж" - это масштабная инициатива...',
-            media: '<div class="h-48 bg-gradient-to-r from-blue-900 to-slate-900 flex items-center justify-center"><i class="ph ph-airplane text-6xl text-white/20"></i></div>'
+            media: { background: 'h-48 bg-gradient-to-r from-blue-900 to-slate-900 flex items-center justify-center', icon: 'ph ph-airplane text-6xl text-white/20' }
         },
         'nto': {
             title: 'Национальная технологическая олимпиада',
             desc: 'Престижное соревнование командного формата...',
-            media: '<div class="h-48 bg-gradient-to-r from-purple-900 to-slate-900 flex items-center justify-center"><i class="ph ph-trophy text-6xl text-white/20"></i></div>'
+            media: { background: 'h-48 bg-gradient-to-r from-purple-900 to-slate-900 flex items-center justify-center', icon: 'ph ph-trophy text-6xl text-white/20' }
         },
         'engineers': {
             title: 'Инженеры Будущего',
             desc: 'Всероссийский форум...',
-            media: '<div class="h-48 bg-gradient-to-r from-orange-900 to-slate-900 flex items-center justify-center"><i class="ph ph-gear text-6xl text-white/20"></i></div>'
+            media: { background: 'h-48 bg-gradient-to-r from-orange-900 to-slate-900 flex items-center justify-center', icon: 'ph ph-gear text-6xl text-white/20' }
         },
         'cyber': {
             title: 'Олимпиада по Кибербезопасности',
             desc: 'Победа на всероссийском этапе...',
-            media: '<div class="h-48 bg-gradient-to-r from-red-900 to-slate-900 flex items-center justify-center"><i class="ph ph-lock-key text-6xl text-white/20"></i></div>'
+            media: { background: 'h-48 bg-gradient-to-r from-red-900 to-slate-900 flex items-center justify-center', icon: 'ph ph-lock-key text-6xl text-white/20' }
         }
     };
 
@@ -498,7 +498,14 @@
         if(!d) return;
         document.getElementById('modalTitle').innerText = d.title;
         document.getElementById('modalDescription').innerText = d.desc;
-        document.getElementById('modalMedia').innerHTML = d.media;
+        const media = document.getElementById('modalMedia');
+        media.replaceChildren();
+        const visual = document.createElement('div');
+        visual.className = d.media.background;
+        const icon = document.createElement('i');
+        icon.className = d.media.icon;
+        visual.appendChild(icon);
+        media.appendChild(visual);
         modalBackdrop.classList.remove('hidden');
         setTimeout(()=> {
             modalBackdrop.style.opacity = '1';

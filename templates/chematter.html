@@ -183,7 +183,7 @@
   </head>
   <body>
     <div class="header-nav">
-      <a href="./index.html?file=anycraft.ztmf" class="back-btn">← Вернуться на главную</a>
+      <a href="/tools/" class="back-btn">← Вернуться на главную</a>
       <h1>Форматирование химических формул</h1>
     </div>
     <div class="container">
@@ -199,58 +199,35 @@
         inputFormula.addEventListener('input', updateFormattedFormula);
     
         function updateFormattedFormula() {
-          const inputText = inputFormula.value;
-          const formattedText = formatTextWithChemicalFormulas(inputText);
-          formattedOutput.innerHTML = formattedText;
+          formattedOutput.replaceChildren();
+          const lines = inputFormula.value.split("\n");
+          lines.forEach((line, index) => {
+            appendChemicalFormula(line, formattedOutput);
+            if (index < lines.length - 1) formattedOutput.append(document.createElement("br"));
+          });
         }
-    
-        function formatTextWithChemicalFormulas(text) {
-          // Разделяем текст на строки
-          const lines = text.split('\n');
-          const formattedLines = lines.map(line => formatChemicalFormula(line));
-          return formattedLines.join('<br>'); // Соединяем обратно с тегом <br> для переноса строк
-        }
-    
-    
-        function formatChemicalFormula(formula) {
-          let formattedFormula = "";
+
+        function appendChemicalFormula(formula, target) {
           let openParenthesisCount = 0;
-    
           for (let i = 0; i < formula.length; i++) {
             const char = formula[i];
-    
-            if (/[0-9]/.test(char) && isIndex(formula, i)) { // Проверяем, является ли число индексом
-              formattedFormula += `<sub>${char}</sub>`;
-            } else if (char === '(') {
-              formattedFormula += char;
-              openParenthesisCount++;
-            } else if (char === ')') {
-              formattedFormula += char;
-              openParenthesisCount--;
+            if (/[0-9]/.test(char) && isIndex(formula, i)) {
+              const sub = document.createElement("sub");
+              sub.textContent = char;
+              target.append(sub);
             } else {
-              formattedFormula += char;
+              target.append(document.createTextNode(char));
+              if (char === "(") openParenthesisCount++;
+              else if (char === ")") openParenthesisCount = Math.max(0, openParenthesisCount - 1);
             }
           }
-    
-          while (openParenthesisCount > 0) {
-            formattedFormula += ')';
-            openParenthesisCount--;
-          }
-          return formattedFormula;
+          while (openParenthesisCount-- > 0) target.append(document.createTextNode(")"));
         }
-    
-        // Функция для определения, является ли число индексом
+
         function isIndex(formula, index) {
-          // Проверяем, что перед числом идет буква (элемент) или закрывающая скобка
-          if (index > 0) {
-            const prevChar = formula[index - 1];
-            return /[A-Za-z)]/.test(prevChar);
-          }
-          return false;
+          return index > 0 && /[A-Za-z)]/.test(formula[index - 1]);
         }
-    
-    
-    </script>
-    <script src="/lumo-framework/lumo-theme.js" defer></script>
+</script>
+    <script src="/assets/lumo-theme-legacy.js" defer></script>
   </body>
 </html>

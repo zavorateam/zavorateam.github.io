@@ -6,7 +6,7 @@
   <title>Minecraft Particle Command Generator</title>
   <link rel="icon" href="../assets/favicon.svg">
   <link rel="stylesheet" href="../assets/common_styles.css">
-  <script src="/lumo-framework/lumo.js" type="module" defer></script>
+
   <style>
     body {
       font-family: 'Segoe UI', sans-serif;
@@ -134,7 +134,7 @@
     let renderer, scene, camera, particles;
 
     function populateParticleSelect() {
-      els.particle.innerHTML = '';
+      els.particle.replaceChildren();
       Object.keys(textures).forEach(p => {
         const opt = document.createElement('option');
         opt.value = p;

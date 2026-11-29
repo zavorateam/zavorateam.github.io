@@ -33,19 +33,29 @@ async function updateSchedule() {
     try {
         const fileName = getScheduleFileName();
         const response = await fetch(fileName);
-        let trains = await response.json();
-        
-        // Преобразуем данные в нужный формат
-        trains = trains.map(train => ({
-            number: train.trainNumber,
-            destination: train.finishStationName,
-            departure: new Date(train.departureTime).toLocaleTimeString('ru-RU', { 
-                hour: '2-digit', 
-                minute: '2-digit' 
-            }),
-            platform: train.arrivalStationName || getRandomPlatform(),
-            delay: train.deviation || null
-        }));
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const payload = await response.json();
+        if (!Array.isArray(payload) || payload.length > 500) {
+            throw new TypeError("Некорректный формат расписания");
+        }
+
+        // Treat local JSON fields as untrusted display data.
+        let trains = payload.map(train => {
+            const departureDate = new Date(train?.departureTime);
+            const number = Array.isArray(train?.trainNumber)
+                ? train.trainNumber.slice(0, 8).map(value => String(value).slice(0, 24))
+                : String(train?.trainNumber ?? "").slice(0, 24);
+            return {
+                number,
+                destination: String(train?.finishStationName ?? "").slice(0, 160),
+                departure: Number.isNaN(departureDate.getTime())
+                    ? ""
+                    : departureDate.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+                platform: String(train?.arrivalStationName ?? "").slice(0, 80),
+                delay: Number.isFinite(Number(train?.deviation)) ? Number(train.deviation) : null,
+                stopsText: ""
+            };
+        }).filter(train => train.departure && train.number.length);
         
         // Фильтруем только те, что отправятся позже текущего времени
         const now = new Date();
@@ -67,9 +77,13 @@ async function updateSchedule() {
 
             const numberCell = document.createElement('td');
             numberCell.className = 'train-number';
-            numberCell.innerHTML = Array.isArray(train.number)
-                ? train.number.map(num => `<span>${num}</span>`).join('')
-                : `<span>${train.number}</span>`;
+            numberCell.replaceChildren();
+            const numbers = Array.isArray(train.number) ? train.number : [train.number];
+            for (const number of numbers) {
+                const span = document.createElement('span');
+                span.textContent = String(number);
+                numberCell.appendChild(span);
+            }
 
             const destinationCell = document.createElement('td');
             destinationCell.className = 'destination';

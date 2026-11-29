@@ -1,45 +1,81 @@
-# Sample workflow for building and deploying a Jekyll site to GitHub Pages
-name: Deploy Jekyll with GitHub Pages dependencies preinstalled
-
+name: Build and Deploy Zavorateam
 on:
-  # Runs on pushes targeting the default branch
   push:
     branches: ["main"]
-
-  # Allows you to run this workflow manually from the Actions tab
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
-
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
 concurrency:
-  group: "pages"
+  group: pages
   cancel-in-progress: false
-
 jobs:
-  # Build job
   build:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-      - name: Build with Jekyll
-        uses: actions/jekyll-build-pages@v1
+      - name: Checkout website source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Checkout pinned Lumo compiler
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          source: ./
-          destination: ./_site
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-
-  # Deployment job
+          repository: zavorateam/lumo-framework
+          ref: 0d52e17031320ab0cc45d99964859ba58161cad0
+          path: .lumo-src
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: .lumo-src/package-lock.json
+      - name: Verify Lumo compiler
+        working-directory: .lumo-src
+        run: |
+          npm ci --ignore-scripts
+          npm run check
+      - name: Build ZTMF site
+        run: |
+          node .lumo-src/src/cli.mjs site check site.ztmf
+          node .lumo-src/src/cli.mjs site build site.ztmf --out _site
+      - name: Copy preserved standalone applications and assets
+        run: |
+          mkdir -p _site/templates _site/assets
+          cp -R templates/*.html _site/templates/
+          cp -R assets/. _site/assets/
+          cp -R electrichki_files _site/electrichki_files
+          cp -R bible_files _site/bible_files
+          cp -R fonts _site/fonts
+          if [ -d mod_files ]; then cp -R mod_files _site/mod_files; fi
+          cp index_d.html _site/index_d.html
+          cp .lumo-src/LICENSE _site/LUMO-LICENSE
+          test -s _site/index.html
+          test -s _site/tools/index.html
+          test -s _site/misc/index.html
+          test -s _site/tools/checker/index.html
+          test -s _site/tools/countries/index.html
+          test -s _site/tools/favicon/index.html
+          test -s _site/learn/index.html
+          test -s _site/mod/index.html
+          test -s _site/tools/text/index.html
+          test -s _site/accumulators/index.html
+          test -s _site/templates/timeline.html
+          test -s _site/templates/electrichki.html
+          test -s _site/templates/caleidoskopus.html
+          test -s _site/templates/editor.html
+          test -s _site/electrichki_files/js/main.js
+          find _site -type f -path "*/_lumo/backgrounds/blob.js" -print -quit | grep -q .
+          find _site -type f -path "*/_lumo/backgrounds/cubic.js" -print -quit | grep -q .
+          find _site -type f -path "*/_lumo/backgrounds/cnprtcl.js" -print -quit | grep -q .
+          touch _site/.nojekyll
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
   deploy:
+    if: github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: Zavorateam WEB
       url: ${{ steps.deployment.outputs.page_url }}
@@ -48,4 +84,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

@@ -108,7 +108,7 @@
 <body>
 <div id="main">
   <textarea id="markdown"></textarea>
-  <iframe id="preview"></iframe>
+  <iframe id="preview" sandbox="allow-same-origin" title="Markdown preview"></iframe>
   <div id="side">
     <div id="controls">
 
@@ -133,7 +133,7 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@18.3.0/lib/marked.umd.js"></script>
 <script>
   const status = document.getElementById('status');
   const preview = document.getElementById('preview');
@@ -153,12 +153,41 @@
 
   editor.on('change', updatePreview);
 
+  function sanitizePreviewMarkup(markup) {
+    const parsed = new DOMParser().parseFromString(markup, "text/html");
+    parsed.querySelectorAll("script,iframe,object,embed,form,base,meta,link,style,svg,math,video,audio,source").forEach((node) => node.remove());
+    for (const element of parsed.body.querySelectorAll("*")) {
+      for (const attr of [...element.attributes]) {
+        const name = attr.name.toLowerCase();
+        if (name.startsWith("on") || ["srcdoc", "formaction", "action", "style"].includes(name)) {
+          element.removeAttribute(attr.name);
+          continue;
+        }
+        if (["href", "src", "xlink:href"].includes(name)) {
+          try {
+            const url = new URL(attr.value, location.href);
+            const allowed = ["http:", "https:", "mailto:", "tel:"].includes(url.protocol) ||
+              (url.protocol === "data:" && /^data:image\/(png|jpeg|gif|webp);base64,/i.test(attr.value));
+            if (!allowed) element.removeAttribute(attr.name);
+          } catch {
+            element.removeAttribute(attr.name);
+          }
+        }
+      }
+      if (element.target === "_blank") element.rel = "noopener noreferrer";
+    }
+    return parsed.body.innerHTML;
+  }
+
   function updatePreview() {
     try {
-      const html = marked.parse(editor.getValue());
+      const markdown = editor.getValue();
+      if (markdown.length > 2 * 1024 * 1024) throw new Error("Markdown exceeds 2 MiB.");
+      const html = marked.parse(markdown);
+      const safeHtml = sanitizePreviewMarkup(html);
       const doc = preview.contentDocument;
       doc.open();
-      doc.write(`<!DOCTYPE html><html><body>${html}</body></html>`);
+      doc.write(`<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; script-src 'none'; connect-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none';"></head><body>` + safeHtml + `</body></html>`);
       doc.close();
       status.textContent = "Rendered successfully.";
     } catch (e) {
@@ -166,17 +195,21 @@
     }
   }
 
-  updatePreview();
-
   async function applyExtractedStyles() {
     const source = document.querySelector('input[name="source"]:checked').value;
     try {
       let html;
-      if (source === 'url') {
-        const res = await fetch(styleUrl.value);
-        const buffer = await res.arrayBuffer();
-        const decoder = new TextDecoder('utf-8', { fatal: false });
-        html = decoder.decode(buffer);
+      if (source === "url") {
+        const target = new URL(styleUrl.value, location.href);
+        if (!["https:", "http:"].includes(target.protocol) || target.username || target.password) {
+          throw new Error("Only HTTP(S) stylesheet sources are allowed.");
+        }
+        const res = await fetch(target.href, { mode: "cors", credentials: "omit" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const length = Number(res.headers.get("content-length") || 0);
+        if (length > 2 * 1024 * 1024) throw new Error("Source exceeds 2 MiB.");
+        html = await res.text();
+        if (html.length > 2 * 1024 * 1024) throw new Error("Source exceeds 2 MiB.");
       } else {
         html = htmlInput.value.trim();
         if (!html) {
@@ -185,20 +218,20 @@
         }
       }
 
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(html, 'text/html');
-      const styles = [...doc.querySelectorAll('style, link[rel="stylesheet"]')]
-        .map(el => el.outerHTML)
-        .join('\n');
-
+      const sourceDoc = new DOMParser().parseFromString(html, "text/html");
       const pdoc = preview.contentDocument;
-      let head = pdoc.querySelector('head');
+      let head = pdoc.querySelector("head");
       if (!head) {
-        head = pdoc.createElement('head');
+        head = pdoc.createElement("head");
         pdoc.documentElement.insertBefore(head, pdoc.body);
       }
-      head.innerHTML = styles;
-
+      head.querySelectorAll("style[data-user-extracted],link[data-user-extracted]").forEach((node) => node.remove());
+      for (const original of sourceDoc.querySelectorAll("style")) {
+        const style = pdoc.createElement("style");
+        style.dataset.userExtracted = "true";
+        style.textContent = original.textContent.replace(/@import\s+[^;]+;?/gi, "");
+        head.append(style);
+      }
       status.textContent = "Styles applied.";
     } catch (e) {
       status.textContent = "Error applying styles: " + e.message;
@@ -210,6 +243,10 @@
   htmlFile.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      status.textContent = "HTML source exceeds 2 MiB.";
+      return;
+    }
     const text = await file.text();
     htmlInput.value = text;
   });
