@@ -49,6 +49,7 @@ jobs:
           cp -R fonts _site/fonts
           if [ -d mod_files ]; then cp -R mod_files _site/mod_files; fi
           cp index_d.html _site/index_d.html
+          cp .lumo-src/LICENSE _site/LUMO-LICENSE
           touch _site/.nojekyll
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

@@ -11,7 +11,7 @@ body {
             <h1>zavorateam.github.io</h1>
             <h2>Главная страница</h2>
             <div id="links">
-                <a class="link" href="/templates/caleidoskopus.html">Калидоскопод</a>
+                <a class="link" href="/templates/caleidoskopus.html">Калейдоскопус 2</a>
                 <a class="link" href="/templates/electrichki.html">Табло Электричек</a>
                 <a class="link" href="/templates/timeline.html">Линейка Победы</a>
                 <a class="link" href="/templates/markdown.html">Markdown в HTML + стили</a>

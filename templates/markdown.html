@@ -197,7 +197,6 @@
     const source = document.querySelector('input[name="source"]:checked').value;
     try {
       let html;
-      let sourceBase = location.href;
       if (source === "url") {
         const target = new URL(styleUrl.value, location.href);
         if (!["https:", "http:"].includes(target.protocol) || target.username || target.password) {
@@ -209,7 +208,6 @@
         if (length > 2 * 1024 * 1024) throw new Error("Source exceeds 2 MiB.");
         html = await res.text();
         if (html.length > 2 * 1024 * 1024) throw new Error("Source exceeds 2 MiB.");
-        sourceBase = target.href;
       } else {
         html = htmlInput.value.trim();
         if (!html) {
@@ -231,17 +229,6 @@
         style.dataset.userExtracted = "true";
         style.textContent = original.textContent.replace(/@import\s+[^;]+;?/gi, "");
         head.append(style);
-      }
-      for (const original of sourceDoc.querySelectorAll('link[rel~="stylesheet"][href]')) {
-        try {
-          const url = new URL(original.getAttribute("href"), sourceBase);
-          if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) continue;
-          const link = pdoc.createElement("link");
-          link.rel = "stylesheet";
-          link.href = url.href;
-          link.dataset.userExtracted = "true";
-          head.append(link);
-        } catch {}
       }
       status.textContent = "Styles applied.";
     } catch (e) {

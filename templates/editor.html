@@ -891,7 +891,10 @@ function renderList() {
   container.replaceChildren();
   
   if(STATE.data.length === 0) {
-    container.innerHTML = `<div style="grid-column:1/-1; padding:40px; text-align:center; color:var(--win-text-muted);">${UI[STATE.locale].msgNoData}</div>`;
+    const empty = document.createElement("div");
+    empty.style.cssText = "grid-column:1/-1; padding:40px; text-align:center; color:var(--win-text-muted);";
+    empty.textContent = UI[STATE.locale].msgNoData;
+    container.append(empty);
     setEditorVisible(false);
     return;
   }
